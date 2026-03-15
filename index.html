@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Progress Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">Progressa</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-tab="dashboard">
+        <span class="nav-icon">⬡</span>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-btn" data-tab="tasks">
+        <span class="nav-icon">◻</span>
+        <span>Tasks</span>
+      </button>
+      <button class="nav-btn" data-tab="journal">
+        <span class="nav-icon">◈</span>
+        <span>Journal</span>
+      </button>
+      <button class="nav-btn" data-tab="analytics">
+        <span class="nav-icon">◑</span>
+        <span>Analytics</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-clock">
+      <div class="clock-time" id="clockTime">00:00:00</div>
+      <div class="clock-date" id="clockDate">—</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle">☰</button>
+      <div class="topbar-title" id="topbarTitle">Dashboard</div>
+      <div class="topbar-right">
+        <div class="date-selector-wrap">
+          <label>View Date</label>
+          <input type="date" id="viewDate" />
+        </div>
+        <a href="progressa-react.html" class="version-switch" title="Switch to React version" style="margin-left: 20px; padding: 8px 14px; background: var(--accent2); color: #fff; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;">⚛ React Version</a>
+      </div>
+    </header>
+
+    <!-- ===== DASHBOARD TAB ===== -->
+    <section class="tab-section active" id="tab-dashboard">
+      <div class="section-header">
+        <h2>Good <span id="timeOfDay">morning</span> ✦</h2>
+        <p class="section-sub">Here's your progress snapshot</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" id="stat-total">
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value" id="totalTasks">0</div>
+          <div class="stat-bar"><div class="stat-fill" id="totalFill"></div></div>
+        </div>
+        <div class="stat-card" id="stat-done">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value" id="completedTasks">0</div>
+          <div class="stat-bar"><div class="stat-fill green" id="doneFill"></div></div>
+        </div>
+        <div class="stat-card" id="stat-pending">
+          <div class="stat-label">Pending</div>
+          <div class="stat-value" id="pendingTasks">0</div>
+          <div class="stat-bar"><div class="stat-fill orange" id="pendingFill"></div></div>
+        </div>
+        <div class="stat-card" id="stat-streak">
+          <div class="stat-label">Day Streak 🔥</div>
+          <div class="stat-value" id="streakCount">0</div>
+          <div class="stat-bar"><div class="stat-fill red" id="streakFill"></div></div>
+        </div>
+      </div>
+
+      <!-- Today's Tasks Preview -->
+      <div class="dashboard-two-col">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Today's Focus</span>
+            <button class="btn-small" onclick="switchTab('tasks')">+ Add</button>
+          </div>
+          <ul class="task-preview-list" id="todayPreviewList">
+            <li class="empty-state">No tasks for today. Add some!</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Progress Ring</span>
+          </div>
+          <div class="ring-wrap">
+            <canvas id="dashRingChart" width="180" height="180"></canvas>
+            <div class="ring-center" id="ringPercent">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Journal Preview -->
+      <div class="card mt-16">
+        <div class="card-header">
+          <span class="card-title">Today's Journal</span>
+          <button class="btn-small" onclick="switchTab('journal')">Write</button>
+        </div>
+        <div class="journal-preview" id="journalPreview">No entry yet for today.</div>
+      </div>
+    </section>
+
+    <!-- ===== TASKS TAB ===== -->
+    <section class="tab-section" id="tab-tasks">
+      <div class="section-header">
+        <h2>Task Manager ◻</h2>
+        <p class="section-sub">Organise, prioritise, conquer</p>
+      </div>
+
+      <!-- Add Task Form -->
+      <div class="card add-task-card">
+        <div class="card-header">
+          <span class="card-title">✦ New Task</span>
+          <button class="collapse-btn" id="collapseFormBtn">▾</button>
+        </div>
+        <div class="add-task-form" id="addTaskForm">
+          <div class="form-row">
+            <div class="form-group full">
+              <label>Task Title *</label>
+              <input type="text" id="taskTitle" placeholder="What do you want to accomplish?" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Category</label>
+              <select id="taskCategory">
+                <option value="work">💼 Work</option>
+                <option value="personal">🌱 Personal</option>
+                <option value="health">💪 Health</option>
+                <option value="learning">📚 Learning</option>
+                <option value="creative">🎨 Creative</option>
+                <option value="other">✦ Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Priority</label>
+              <select id="taskPriority">
+                <option value="low">🟢 Low</option>
+                <option value="medium" selected>🟡 Medium</option>
+                <option value="high">🔴 High</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Due Date</label>
+              <input type="date" id="taskDueDate" />
+            </div>
+            <div class="form-group">
+              <label>Due Time</label>
+              <input type="time" id="taskDueTime" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full">
+              <label>Notes</label>
+              <textarea id="taskNotes" placeholder="Any details or sub-tasks..." rows="2"></textarea>
+            </div>
+          </div>
+
+          <!-- Tags -->
+          <div class="form-row">
+            <div class="form-group full">
+              <label>Tags <span class="hint">(press Enter to add)</span></label>
+              <div class="tag-input-wrap">
+                <div class="tag-list" id="tagList"></div>
+                <input type="text" id="tagInput" placeholder="Add a tag..." />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-ghost" id="clearFormBtn">Clear</button>
+            <button class="btn btn-primary" id="addTaskBtn">Add Task ✦</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter + Search -->
+      <div class="task-controls">
+        <input type="text" id="searchTasks" placeholder="🔍 Search tasks..." class="search-input" />
+        <div class="filter-pills">
+          <button class="pill active" data-filter="all">All</button>
+          <button class="pill" data-filter="pending">Pending</button>
+          <button class="pill" data-filter="completed">Done</button>
+          <button class="pill" data-filter="high">🔴 High</button>
+          <button class="pill" data-filter="today">Today</button>
+        </div>
+        <div class="sort-wrap">
+          <select id="sortTasks">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="priority">By Priority</option>
+            <option value="duedate">By Due Date</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <div class="task-list" id="taskList">
+        <div class="empty-state-big">
+          <div class="empty-icon">◻</div>
+          <p>No tasks yet. Add your first task above!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== JOURNAL TAB ===== -->
+    <section class="tab-section" id="tab-journal">
+      <div class="section-header">
+        <h2>Daily Journal ◈</h2>
+        <p class="section-sub">Capture thoughts, reflections, wins</p>
+      </div>
+
+      <!-- Journal Date & Mood -->
+      <div class="card journal-top-card">
+        <div class="journal-date-row">
+          <div class="journal-date-controls">
+            <button class="date-nav-btn" id="journalPrevDay">‹</button>
+            <input type="date" id="journalDate" />
+            <button class="date-nav-btn" id="journalNextDay">›</button>
+          </div>
+          <div class="mood-selector">
+            <span class="mood-label">Mood:</span>
+            <div class="mood-emojis" id="moodEmojis">
+              <button class="mood-btn" data-mood="amazing">🤩</button>
+              <button class="mood-btn" data-mood="good">😊</button>
+              <button class="mood-btn" data-mood="okay">😐</button>
+              <button class="mood-btn" data-mood="bad">😔</button>
+              <button class="mood-btn" data-mood="terrible">😣</button>
+            </div>
+          </div>
+        </div>
+        <input type="text" id="journalTitle" class="journal-title-input" placeholder="Entry title (optional)..." />
+      </div>
+
+      <!-- Journal Editor -->
+      <div class="card journal-editor-card">
+        <div class="journal-toolbar">
+          <button class="toolbar-btn" data-cmd="bold" title="Bold"><b>B</b></button>
+          <button class="toolbar-btn" data-cmd="italic" title="Italic"><i>I</i></button>
+          <button class="toolbar-btn" data-cmd="underline" title="Underline"><u>U</u></button>
+          <span class="toolbar-sep">|</span>
+          <button class="toolbar-btn" data-cmd="insertUnorderedList" title="Bullet list">≡</button>
+          <button class="toolbar-btn" data-cmd="insertOrderedList" title="Numbered list">#</button>
+          <span class="toolbar-sep">|</span>
+          <select id="fontSizeSelect" title="Font size">
+            <option value="1">Small</option>
+            <option value="3" selected>Normal</option>
+            <option value="5">Large</option>
+            <option value="7">XLarge</option>
+          </select>
+        </div>
+        <div class="journal-editor" id="journalEditor" contenteditable="true" data-placeholder="Start writing your thoughts for today..."></div>
+        <div class="journal-footer">
+          <span class="word-count" id="wordCount">0 words</span>
+          <div class="journal-actions">
+            <button class="btn btn-ghost" id="clearJournalBtn">Clear</button>
+            <button class="btn btn-primary" id="saveJournalBtn">Save Entry ◈</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Past Entries -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Past Entries</span>
+          <select id="journalMonthFilter">
+            <option value="all">All months</option>
+          </select>
+        </div>
+        <div class="entries-list" id="entriesList">
+          <div class="empty-state">No journal entries yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ANALYTICS TAB ===== -->
+    <section class="tab-section" id="tab-analytics">
+      <div class="section-header">
+        <h2>Analytics ◑</h2>
+        <p class="section-sub">Visualise your growth and patterns</p>
+      </div>
+
+      <!-- Date Range -->
+      <div class="card analytics-controls-card">
+        <div class="analytics-range">
+          <label>From</label>
+          <input type="date" id="analyticsFrom" />
+          <label>To</label>
+          <input type="date" id="analyticsTo" />
+          <button class="btn btn-primary" id="applyRangeBtn">Apply</button>
+          <div class="quick-ranges">
+            <button class="pill" data-range="7">7 days</button>
+            <button class="pill" data-range="14">14 days</button>
+            <button class="pill" data-range="30">30 days</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <div class="card-title">Daily Completion (Bar)</div>
+          <canvas id="barChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-title">Category Breakdown (Pie)</div>
+          <canvas id="pieChart"></canvas>
+        </div>
+        <div class="card chart-card wide">
+          <div class="card-title">Progress Trend (Line)</div>
+          <canvas id="lineChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-title">Priority Split (Doughnut)</div>
+          <canvas id="doughnutChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-title">Mood Over Time</div>
+          <canvas id="moodChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Day Comparison -->
+      <div class="card compare-card">
+        <div class="card-header">
+          <span class="card-title">📅 Compare Two Days</span>
+        </div>
+        <div class="compare-controls">
+          <div class="compare-day">
+            <label>Day A</label>
+            <input type="date" id="compareA" />
+          </div>
+          <span class="compare-vs">vs</span>
+          <div class="compare-day">
+            <label>Day B</label>
+            <input type="date" id="compareB" />
+          </div>
+          <button class="btn btn-primary" id="compareBtn">Compare</button>
+        </div>
+        <div class="compare-result" id="compareResult"></div>
+      </div>
+
+      <!-- Heatmap -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Activity Heatmap</span>
+        </div>
+        <div class="heatmap-wrap" id="heatmapWrap"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TASK DETAIL MODAL -->
+  <div class="modal-overlay" id="taskModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="modalTitle">Task Detail</span>
+        <button class="modal-close" id="closeModal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="modalDeleteBtn">Delete</button>
+        <button class="btn btn-primary" id="modalSaveBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

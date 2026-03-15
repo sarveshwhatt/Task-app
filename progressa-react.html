@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Progressa — Progress Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080d;--bg2:#0f1018;--bg3:#161820;--card:#12141c;
+  --border:#1f2130;--border2:#2a2d3e;
+  --accent:#c8f135;--accent-dim:rgba(200,241,53,0.1);
+  --accent2:#6c63ff;--accent3:#ff6b8a;--accent4:#ffa94d;
+  --text:#e8eaf6;--text2:#7c82a0;--text3:#3f4460;
+  --green:#3ddc84;--orange:#ff8c42;--red:#ff5c6c;--blue:#5bc4ff;--pink:#ff6b9d;
+  --r:12px;--rs:7px;--shadow:0 8px 32px rgba(0,0,0,0.5);
+  --font-h:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;
+  --sw:248px;--th:60px;--tr:0.2s cubic-bezier(.4,0,.2,1);
+}
+html{font-size:15px}
+body{font-family:var(--font-b);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+input,select,textarea{font-family:var(--font-b)}
+
+/* LAYOUT */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:var(--sw);background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:20px 14px;
+  position:fixed;top:0;left:0;bottom:0;z-index:100;
+  transition:transform var(--tr);
+}
+.sidebar.closed{transform:translateX(-100%)}
+.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh;transition:margin var(--tr)}
+.main.full{margin-left:0}
+
+/* SIDEBAR */
+.logo{display:flex;align-items:center;gap:10px;padding:0 6px 22px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--bg);font-weight:800}
+.logo-text{font-family:var(--font-h);font-size:18px;font-weight:800;letter-spacing:-.3px}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:1px}
+.nav{display:flex;flex-direction:column;gap:3px;flex:1}
+.nav-btn{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;
+  background:transparent;border:none;border-radius:var(--rs);
+  color:var(--text2);font-family:var(--font-b);font-size:13.5px;font-weight:500;
+  cursor:pointer;text-align:left;width:100%;transition:all var(--tr);
+}
+.nav-btn:hover{background:var(--bg3);color:var(--text)}
+.nav-btn.active{background:var(--accent-dim);color:var(--accent);font-weight:600}
+.nav-icon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--accent-dim);color:var(--accent);border-radius:99px;font-size:11px;font-weight:700;padding:1px 7px;min-width:20px;text-align:center}
+.sidebar-bottom{border-top:1px solid var(--border);padding-top:14px}
+.clock{text-align:center}
+.clock-time{font-family:var(--font-h);font-size:20px;font-weight:800;color:var(--accent);letter-spacing:1px}
+.clock-date{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* TOPBAR */
+.topbar{
+  height:var(--th);background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;padding:0 22px;
+  position:sticky;top:0;z-index:90;
+}
+.menu-btn{background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;padding:6px;border-radius:6px;transition:all var(--tr);display:none}
+.menu-btn:hover{background:var(--bg3);color:var(--text)}
+.topbar-title{font-family:var(--font-h);font-size:16px;font-weight:700;flex:1}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.topbar-date{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+
+/* CONTENT */
+.page{padding:24px;max-width:1160px;width:100%;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-header{margin-bottom:22px}
+.page-h{font-family:var(--font-h);font-size:26px;font-weight:800;line-height:1.1}
+.page-sub{font-size:13px;color:var(--text2);margin-top:4px}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;transition:border-color var(--tr)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-family:var(--font-h);font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text2)}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px 18px;cursor:default;transition:all var(--tr);position:relative;overflow:hidden;
+}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--border2)}
+.stat-accent{position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--r) var(--r) 0 0}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.stat-val{font-family:var(--font-h);font-size:32px;font-weight:800;line-height:1}
+.stat-bar{height:3px;background:var(--bg3);border-radius:99px;margin-top:10px;overflow:hidden}
+.stat-fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* INPUTS */
+input[type=text],input[type=date],input[type=time],select,textarea{
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);
+  color:var(--text);padding:8px 11px;font-size:13px;width:100%;outline:none;
+  transition:border-color var(--tr),box-shadow var(--tr);
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,241,53,.1)}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{filter:invert(.5);cursor:pointer}
+textarea{resize:vertical}
+select{cursor:pointer}
+
+/* BUTTONS */
+.btn{padding:8px 18px;border-radius:var(--rs);border:none;font-family:var(--font-b);font-size:13px;font-weight:600;cursor:pointer;transition:all var(--tr)}
+.btn-primary{background:var(--accent);color:var(--bg)}
+.btn-primary:hover{background:#b8e020;transform:translateY(-1px)}
+.btn-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--border);color:var(--text)}
+.btn-danger{background:rgba(255,92,108,.1);color:var(--red);border:1px solid rgba(255,92,108,.2)}
+.btn-danger:hover{background:rgba(255,92,108,.2)}
+.btn-sm{padding:5px 12px;font-size:12px;background:var(--accent-dim);color:var(--accent);border:1px solid rgba(200,241,53,.2);border-radius:var(--rs);font-family:var(--font-b);font-weight:600;cursor:pointer;transition:all var(--tr)}
+.btn-sm:hover{background:rgba(200,241,53,.18)}
+.btn-icon{background:none;border:none;color:var(--text2);cursor:pointer;padding:5px;border-radius:6px;transition:all var(--tr);font-size:14px}
+.btn-icon:hover{background:var(--bg3);color:var(--text)}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.form-full{grid-column:1/-1}
+.form-lbl{font-size:11px;color:var(--text2);margin-bottom:4px;display:block;font-weight:500;letter-spacing:.3px}
+.form-hint{font-size:10px;color:var(--text3)}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+
+/* TAGS */
+.tag-wrap{display:flex;flex-wrap:wrap;gap:5px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);min-height:38px;align-items:center;transition:border-color var(--tr),box-shadow var(--tr)}
+.tag-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,241,53,.1)}
+.tag-wrap input{background:transparent;border:none;box-shadow:none;padding:2px 4px;flex:1;min-width:80px;font-size:12px}
+.tag-wrap input:focus{box-shadow:none}
+.tag{display:flex;align-items:center;gap:4px;background:var(--accent-dim);color:var(--accent);border-radius:99px;padding:2px 8px 2px 7px;font-size:11px;font-weight:500}
+.tag button{background:none;border:none;color:var(--accent);cursor:pointer;font-size:12px;line-height:1;padding:0;opacity:.7}
+.tag button:hover{opacity:1}
+
+/* PILLS */
+.pills{display:flex;gap:5px;flex-wrap:wrap}
+.pill{padding:5px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:99px;color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all var(--tr);font-family:var(--font-b)}
+.pill:hover{border-color:var(--border2);color:var(--text)}
+.pill.on{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+
+/* TASK LIST */
+.task-item{
+  display:flex;align-items:flex-start;gap:12px;background:var(--card);
+  border:1px solid var(--border);border-radius:var(--r);padding:13px 16px;
+  cursor:pointer;transition:all var(--tr);position:relative;overflow:hidden;
+  animation:slideIn .2s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.task-item:hover{border-color:var(--border2);box-shadow:0 4px 20px rgba(0,0,0,.4);transform:translateY(-1px)}
+.task-item.done{opacity:.5}
+.task-stripe{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r) 0 0 var(--r)}
+.task-check{
+  width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border2);
+  background:transparent;cursor:pointer;flex-shrink:0;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;font-size:10px;
+  transition:all var(--tr);
+}
+.task-check.checked{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.task-body{flex:1;min-width:0}
+.task-name{font-size:14px;font-weight:500;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-item.done .task-name{text-decoration:line-through;color:var(--text2)}
+.task-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--text3)}
+.badge{padding:2px 7px;border-radius:99px;font-size:10px;font-weight:600;letter-spacing:.2px}
+.task-tags-row{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.task-tag{background:var(--accent-dim);color:var(--accent);border-radius:99px;padding:1px 7px;font-size:10px}
+.task-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;font-size:11px;color:var(--text3)}
+.overdue{color:var(--red)!important}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty-icon{font-size:40px;margin-bottom:10px;opacity:.3}
+.empty p{font-size:13px}
+
+/* DASHBOARD GRID */
+.dash-grid{display:grid;grid-template-columns:1fr 260px;gap:14px;margin-bottom:14px}
+.preview-list{display:flex;flex-direction:column;gap:6px;list-style:none}
+.preview-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg3);border-radius:var(--rs);font-size:13px;transition:all var(--tr)}
+.preview-item.done{text-decoration:line-through;color:var(--text2);opacity:.6}
+.preview-check{width:14px;height:14px;border-radius:3px;border:1.5px solid var(--border2);background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:8px;transition:all var(--tr)}
+.preview-check.checked{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.ring-wrap{display:flex;align-items:center;justify-content:center;padding:8px 0;position:relative}
+.ring-center{position:absolute;font-family:var(--font-h);font-size:24px;font-weight:800}
+
+/* JOURNAL */
+.journal-date-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.date-nav{display:flex;align-items:center;gap:6px}
+.date-nav-btn{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:all var(--tr)}
+.date-nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+.mood-row{display:flex;align-items:center;gap:8px}
+.mood-lbl{font-size:12px;color:var(--text2)}
+.mood-btns{display:flex;gap:4px}
+.mood-btn{background:var(--bg3);border:1.5px solid transparent;border-radius:var(--rs);font-size:18px;width:34px;height:34px;cursor:pointer;transition:all var(--tr);display:flex;align-items:center;justify-content:center}
+.mood-btn:hover{transform:scale(1.15)}
+.mood-btn.sel{border-color:var(--accent);background:var(--accent-dim)}
+.j-title{font-family:var(--font-h);font-size:17px;font-weight:700;background:transparent;border:none;border-bottom:1px solid var(--border);border-radius:0;padding:7px 0;color:var(--text);width:100%;outline:none;transition:border-color var(--tr)}
+.j-title:focus{border-color:var(--accent)}
+.j-toolbar{display:flex;align-items:center;gap:3px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;flex-wrap:wrap}
+.tb-btn{background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text2);width:30px;height:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-family:var(--font-b);transition:all var(--tr)}
+.tb-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tb-sep{color:var(--border2);padding:0 2px}
+.j-editor{min-height:180px;padding:10px;border-radius:var(--rs);background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:14px;line-height:1.8;outline:none;transition:border-color var(--tr)}
+.j-editor:focus{border-color:var(--accent)}
+.j-editor:empty::before{content:attr(data-placeholder);color:var(--text3);pointer-events:none}
+.j-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.word-count{font-size:11px;color:var(--text3)}
+.entries-list{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto}
+.entry-item{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--bg3);border-radius:var(--rs);cursor:pointer;transition:all var(--tr);border:1px solid transparent}
+.entry-item:hover{border-color:var(--border)}
+.entry-date{background:var(--accent-dim);color:var(--accent);border-radius:var(--rs);padding:5px 8px;text-align:center;min-width:46px}
+.entry-d{font-family:var(--font-h);font-size:16px;font-weight:800;line-height:1}
+.entry-m{font-size:10px;opacity:.8}
+.entry-body{flex:1;min-width:0}
+.entry-etitle{font-size:13px;font-weight:500;margin-bottom:2px}
+.entry-snip{font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ANALYTICS */
+.charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}
+.chart-wide{grid-column:1/-1}
+.chart-card canvas{max-height:220px}
+.analytics-range{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.analytics-range label{font-size:12px;color:var(--text2)}
+.analytics-range input{width:auto}
+.compare-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.compare-day{display:flex;flex-direction:column;gap:5px}
+.compare-day label{font-size:11px;color:var(--text2)}
+.compare-vs{font-family:var(--font-h);font-size:16px;font-weight:800;color:var(--text3);padding-bottom:6px}
+.compare-result{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cmp-block{background:var(--bg3);border-radius:var(--rs);padding:12px;text-align:center;border:1px solid var(--border)}
+.cmp-lbl{font-size:11px;color:var(--text2);margin-bottom:5px}
+.cmp-val{font-family:var(--font-h);font-size:20px;font-weight:800}
+.cmp-delta{font-size:11px;margin-top:3px}
+.delta-up{color:var(--green)}.delta-dn{color:var(--red)}.delta-0{color:var(--text3)}
+.heatmap{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px}
+.hm-col{display:flex;flex-direction:column;gap:3px}
+.hm-cell{width:13px;height:13px;border-radius:3px;transition:transform var(--tr);cursor:default}
+.hm-cell:hover{transform:scale(1.4);z-index:2;position:relative}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:200;animation:fadeIn .15s ease}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);width:100%;max-width:500px;margin:16px;box-shadow:var(--shadow);animation:modalIn .2s cubic-bezier(.4,0,.2,1)}
+@keyframes modalIn{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:var(--font-h);font-size:15px;font-weight:700}
+.modal-body{padding:18px;max-height:70vh;overflow-y:auto}
+.modal-ft{display:flex;justify-content:flex-end;gap:8px;padding:14px 18px;border-top:1px solid var(--border)}
+.modal-row{display:flex;gap:10px}
+.modal-row .mf{flex:1}
+.mf{margin-bottom:12px}
+.mf label{font-size:11px;color:var(--text2);display:block;margin-bottom:4px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--card);border:1px solid var(--border2);border-radius:var(--rs);padding:10px 18px;font-size:13px;box-shadow:var(--shadow);z-index:300;opacity:0;transition:all .25s ease;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--green);color:var(--green)}
+.toast.err{border-color:var(--red);color:var(--red)}
+
+/* SEARCH */
+.search-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);padding:8px 12px;font-size:13px;font-family:var(--font-b);outline:none;width:100%;max-width:280px;transition:border-color var(--tr)}
+.search-bar:focus{border-color:var(--accent)}
+.task-controls{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+
+/* KANBAN */
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:4px}
+.k-col{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px}
+.k-col-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.k-col-title{font-family:var(--font-h);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.k-count{background:var(--bg3);border-radius:99px;font-size:11px;font-weight:700;padding:1px 8px;color:var(--text2)}
+.k-tasks{display:flex;flex-direction:column;gap:7px;min-height:60px}
+.k-task{background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;cursor:pointer;transition:all var(--tr)}
+.k-task:hover{border-color:var(--border2);transform:translateY(-1px)}
+.k-task-name{font-size:13px;font-weight:500;margin-bottom:4px}
+.k-task-meta{display:flex;gap:5px;flex-wrap:wrap}
+
+/* VIEW TOGGLE */
+.view-toggle{display:flex;gap:4px;background:var(--bg3);border-radius:var(--rs);padding:3px}
+.vt-btn{background:transparent;border:none;border-radius:5px;color:var(--text2);padding:5px 10px;font-size:12px;cursor:pointer;transition:all var(--tr);font-family:var(--font-b);font-weight:500}
+.vt-btn.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+/* PROGRESS BAR */
+.prog-bar-wrap{background:var(--bg3);border-radius:99px;height:6px;overflow:hidden;margin-top:6px}
+.prog-bar{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .dash-grid{grid-template-columns:1fr}
+  .charts-grid{grid-template-columns:1fr}
+  .chart-wide{grid-column:auto}
+  .kanban{grid-template-columns:1fr}
+  .compare-result{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .menu-btn{display:flex!important}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .page{padding:14px}
+  .topbar{padding:0 14px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+/* ── HELPERS ── */
+const today = () => new Date().toISOString().slice(0,10);
+const genId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmtDate = s => s ? new Date(s+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : '';
+const dayName = s => s ? new Date(s+'T00:00:00').toLocaleDateString('en-US',{weekday:'short'}) : '';
+const stripHtml = h => { const d=document.createElement('div'); d.innerHTML=h||''; return d.textContent||''; };
+const CAT_EMOJI = {work:'💼',personal:'🌱',health:'💪',learning:'📚',creative:'🎨',other:'✦'};
+const PRI_COLOR = {high:'#ff5c6c',medium:'#ffa94d',low:'#3ddc84'};
+const MOOD_SCORE = {amazing:5,good:4,okay:3,bad:2,terrible:1};
+const MOOD_EMOJI = {amazing:'🤩',good:'😊',okay:'😐',bad:'😔',terrible:'😣'};
+
+/* ── STORAGE HOOK ── */
+function useStorage(key, init) {
+  const [val, setVal] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? init; }
+    catch { return init; }
+  });
+  useEffect(() => { localStorage.setItem(key, JSON.stringify(val)); }, [key, val]);
+  return [val, setVal];
+}
+
+/* ── CLOCK HOOK ── */
+function useClock() {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => { const t = setInterval(() => setTime(new Date()), 1000); return () => clearInterval(t); }, []);
+  return time;
+}
+
+/* ── TOAST HOOK ── */
+function useToast() {
+  const [toast, setToast] = useState({ msg:'', type:'', show:false });
+  const show = useCallback((msg, type='default') => {
+    setToast({ msg, type, show:true });
+    setTimeout(() => setToast(t => ({...t, show:false})), 2600);
+  }, []);
+  return [toast, show];
+}
+
+/* ── CHART WRAPPER ── */
+function ChartBox({ id, type, data, options, height=220 }) {
+  const ref = useRef(null);
+  const inst = useRef(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    if (inst.current) inst.current.destroy();
+    inst.current = new Chart(ref.current.getContext('2d'), { type, data, options });
+    return () => inst.current?.destroy();
+  }, [JSON.stringify(data)]);
+  return <canvas ref={ref} id={id} style={{maxHeight: height}} />;
+}
+
+const axisStyle = { ticks:{color:'#3f4460'}, grid:{color:'#1f2130'} };
+const legendStyle = { labels:{color:'#7c82a0',font:{family:'DM Sans',size:11}} };
+
+/* ════════════════════════════════════
+   SIDEBAR
+════════════════════════════════════ */
+function Sidebar({ tab, setTab, open, setOpen, time, tasks }) {
+  const pending = tasks.filter(t => !t.done).length;
+  const navItems = [
+    { id:'dashboard', label:'Dashboard', icon:'⬡' },
+    { id:'tasks',     label:'Tasks',     icon:'◻', badge: pending },
+    { id:'journal',   label:'Journal',   icon:'◈' },
+    { id:'analytics', label:'Analytics', icon:'◑' },
+  ];
+  const hh = String(time.getHours()).padStart(2,'0');
+  const mm = String(time.getMinutes()).padStart(2,'0');
+  const ss = String(time.getSeconds()).padStart(2,'0');
+  return (
+    <aside className={`sidebar ${open?'open':''}`}>
+      <div className="logo">
+        <div className="logo-mark">P</div>
+        <div><div className="logo-text">Progressa</div><div className="logo-sub">Track · Grow · Win</div></div>
+      </div>
+      <nav className="nav">
+        {navItems.map(n => (
+          <button key={n.id} className={`nav-btn ${tab===n.id?'active':''}`} onClick={()=>{setTab(n.id);setOpen(false)}}>
+            <span className="nav-icon">{n.icon}</span>
+            <span>{n.label}</span>
+            {n.badge > 0 && <span className="nav-badge">{n.badge}</span>}
+          </button>
+        ))}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="clock">
+          <div className="clock-time">{hh}:{mm}:{ss}</div>
+          <div className="clock-date">{time.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* ════════════════════════════════════
+   TOPBAR
+════════════════════════════════════ */
+function Topbar({ tab, open, setOpen, viewDate, setViewDate }) {
+  const titles = { dashboard:'Dashboard', tasks:'Task Manager', journal:'Daily Journal', analytics:'Analytics' };
+  return (
+    <header className="topbar">
+      <button className="menu-btn" style={{display:'flex'}} onClick={()=>setOpen(o=>!o)}>☰</button>
+      <div className="topbar-title">{titles[tab]}</div>
+      <div className="topbar-right">
+        <div className="topbar-date">
+          <span style={{fontSize:11,color:'var(--text3)'}}>Jump to</span>
+          <input type="date" value={viewDate} onChange={e=>setViewDate(e.target.value)}
+            style={{width:'auto',fontSize:12,padding:'5px 8px'}} />
+        </div>
+        <a href="index.html" style={{marginLeft:20,padding:'6px 14px',background:'#5f6fff',color:'#fff',borderRadius:6,textDecoration:'none',fontSize:12,fontWeight:600,cursor:'pointer',transition:'all 0.2s ease',display:'inline-block'}} title="Switch to vanilla JS version">▸ JS Version</a>
+      </div>
+    </header>
+  );
+}
+
+/* ════════════════════════════════════
+   DASHBOARD
+════════════════════════════════════ */
+function Dashboard({ tasks, journals, setTab, toast }) {
+  const done = tasks.filter(t=>t.done);
+  const pending = tasks.filter(t=>!t.done);
+  const todayTasks = tasks.filter(t=>t.dueDate===today());
+  const pct = tasks.length ? Math.round((done.length/tasks.length)*100) : 0;
+  const h = new Date().getHours();
+  const greet = h<12 ? 'morning' : h<17 ? 'afternoon' : 'evening';
+
+  // streak
+  const streak = useMemo(() => {
+    let s=0; const d=new Date();
+    while(s<365){
+      const k=d.toISOString().slice(0,10);
+      if(!tasks.some(t=>t.done&&t.completedAt?.slice(0,10)===k)) break;
+      s++; d.setDate(d.getDate()-1);
+    }
+    return s;
+  }, [tasks]);
+
+  const ringData = {
+    datasets:[{ data:[pct,100-pct], backgroundColor:['#c8f135','#161820'], borderWidth:0 }]
+  };
+  const ringOpts = { cutout:'78%', plugins:{legend:{display:false},tooltip:{enabled:false}}, animation:{duration:800} };
+
+  const todayJournal = journals[today()];
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1 className="page-h">Good {greet} ✦</h1>
+        <p className="page-sub">Here's your progress snapshot for today</p>
+      </div>
+
+      {/* STATS */}
+      <div className="stats-grid">
+        {[
+          { label:'Total Tasks', val:tasks.length, fill:'var(--accent)', pct:100 },
+          { label:'Completed ✓', val:done.length, fill:'var(--green)', pct:tasks.length?(done.length/tasks.length*100):0 },
+          { label:'Pending ⏳',  val:pending.length, fill:'var(--orange)', pct:tasks.length?(pending.length/tasks.length*100):0 },
+          { label:'Day Streak 🔥', val:streak, fill:'var(--red)', pct:Math.min(streak*10,100) },
+        ].map(s=>(
+          <div className="stat-card" key={s.label}>
+            <div className="stat-accent" style={{background:s.fill}}/>
+            <div className="stat-label">{s.label}</div>
+            <div className="stat-val">{s.val}</div>
+            <div className="stat-bar"><div className="stat-fill" style={{background:s.fill,width:`${s.pct}%`}}/></div>
+          </div>
+        ))}
+      </div>
+
+      {/* TODAY FOCUS + RING */}
+      <div className="dash-grid">
+        <div className="card">
+          <div className="card-hd">
+            <span className="card-title">Today's Focus</span>
+            <button className="btn-sm" onClick={()=>setTab('tasks')}>+ Add Task</button>
+          </div>
+          {todayTasks.length === 0 ? (
+            <div className="empty"><div className="empty-icon">◻</div><p>No tasks due today!</p></div>
+          ) : (
+            <ul className="preview-list">
+              {todayTasks.slice(0,7).map(t=>(
+                <li key={t.id} className={`preview-item ${t.done?'done':''}`}>
+                  <div className={`preview-check ${t.done?'checked':''}`}>{t.done?'✓':''}</div>
+                  <span style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.title}</span>
+                  <span style={{fontSize:10,color:`var(--${t.priority==='high'?'red':t.priority==='medium'?'orange':'green'})`}}>
+                    {t.priority}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {todayTasks.length > 0 && (
+            <div className="prog-bar-wrap" style={{marginTop:12}}>
+              <div className="prog-bar" style={{background:'var(--accent)',width:`${pct}%`}}/>
+            </div>
+          )}
+        </div>
+        <div className="card">
+          <div className="card-hd"><span className="card-title">Completion Ring</span></div>
+          <div className="ring-wrap">
+            <ChartBox id="dashRing" type="doughnut" data={ringData} options={ringOpts} height={180}/>
+            <div className="ring-center">{pct}%</div>
+          </div>
+        </div>
+      </div>
+
+      {/* JOURNAL PREVIEW */}
+      <div className="card" style={{marginTop:14}}>
+        <div className="card-hd">
+          <span className="card-title">Today's Journal {todayJournal && MOOD_EMOJI[todayJournal.mood]}</span>
+          <button className="btn-sm" onClick={()=>setTab('journal')}>Write</button>
+        </div>
+        <p style={{fontSize:13,color:'var(--text2)',fontStyle:'italic',lineHeight:1.7}}>
+          {todayJournal ? (todayJournal.title ? <><strong style={{color:'var(--text)'}}>{todayJournal.title}</strong> — </> : '')
+            +stripHtml(todayJournal.content).slice(0,160)+'…'
+            : 'No journal entry yet today. Click Write to start ✦'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   TASK FORM
+════════════════════════════════════ */
+function TaskForm({ onAdd, toast }) {
+  const [open, setOpen] = useState(true);
+  const [form, setForm] = useState({ title:'', category:'work', priority:'medium', dueDate:today(), dueTime:'', notes:'' });
+  const [tags, setTags] = useState([]);
+  const [tagInput, setTagInput] = useState('');
+  const titleRef = useRef();
+
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+  const addTag = () => {
+    const v = tagInput.trim();
+    if (v && !tags.includes(v)) setTags(t=>[...t,v]);
+    setTagInput('');
+  };
+  const rmTag = v => setTags(t=>t.filter(x=>x!==v));
+
+  const submit = () => {
+    if (!form.title.trim()) { toast('Please enter a task title!','err'); titleRef.current?.focus(); return; }
+    onAdd({ id:genId(), ...form, tags, done:false, createdAt:new Date().toISOString(), completedAt:null });
+    setForm({title:'',category:'work',priority:'medium',dueDate:today(),dueTime:'',notes:''});
+    setTags([]); setTagInput('');
+    toast('Task added! ✦','ok');
+    titleRef.current?.focus();
+  };
+
+  return (
+    <div className="card" style={{marginBottom:14}}>
+      <div className="card-hd">
+        <span className="card-title">✦ New Task</span>
+        <button className="btn-icon" onClick={()=>setOpen(o=>!o)}>{open?'▾':'▸'}</button>
+      </div>
+      {open && <>
+        <div className="form-grid">
+          <div className="form-full">
+            <label className="form-lbl">Task Title *</label>
+            <input ref={titleRef} type="text" value={form.title} onChange={set('title')}
+              placeholder="What do you want to accomplish?" onKeyDown={e=>e.key==='Enter'&&submit()} />
+          </div>
+          <div>
+            <label className="form-lbl">Category</label>
+            <select value={form.category} onChange={set('category')}>
+              {Object.entries(CAT_EMOJI).map(([k,v])=><option key={k} value={k}>{v} {k}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="form-lbl">Priority</label>
+            <select value={form.priority} onChange={set('priority')}>
+              <option value="low">🟢 Low</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="high">🔴 High</option>
+            </select>
+          </div>
+          <div>
+            <label className="form-lbl">Due Date</label>
+            <input type="date" value={form.dueDate} onChange={set('dueDate')} />
+          </div>
+          <div>
+            <label className="form-lbl">Due Time</label>
+            <input type="time" value={form.dueTime} onChange={set('dueTime')} />
+          </div>
+          <div className="form-full">
+            <label className="form-lbl">Notes</label>
+            <textarea rows={2} value={form.notes} onChange={set('notes')} placeholder="Any details or sub-tasks..." />
+          </div>
+          <div className="form-full">
+            <label className="form-lbl">Tags <span className="form-hint">(Enter to add)</span></label>
+            <div className="tag-wrap">
+              {tags.map(t=>(
+                <span key={t} className="tag">{t}<button onClick={()=>rmTag(t)}>×</button></span>
+              ))}
+              <input value={tagInput} onChange={e=>setTagInput(e.target.value)}
+                onKeyDown={e=>e.key==='Enter'&&(e.preventDefault(),addTag())}
+                placeholder="Add tag..." />
+            </div>
+          </div>
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-ghost" onClick={()=>{setForm({title:'',category:'work',priority:'medium',dueDate:today(),dueTime:'',notes:''});setTags([]);}}>Clear</button>
+          <button className="btn btn-primary" onClick={submit}>Add Task ✦</button>
+        </div>
+      </>}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   TASK ITEM
+════════════════════════════════════ */
+function TaskItem({ task, onToggle, onClick }) {
+  const isOverdue = task.dueDate && !task.done && task.dueDate < today();
+  return (
+    <div className={`task-item ${task.done?'done':''}`} onClick={()=>onClick(task.id)}>
+      <div className="task-stripe" style={{background:PRI_COLOR[task.priority]}}/>
+      <div className={`task-check ${task.done?'checked':''}`}
+        onClick={e=>{e.stopPropagation();onToggle(task.id)}}>{task.done?'✓':''}</div>
+      <div className="task-body">
+        <div className="task-name">{task.title}</div>
+        <div className="task-meta">
+          <span className="badge" style={{background:`${PRI_COLOR[task.priority]}20`,color:PRI_COLOR[task.priority]}}>{task.priority}</span>
+          <span className="badge" style={{background:'rgba(108,99,255,.15)',color:'#8b83ff'}}>{CAT_EMOJI[task.category]} {task.category}</span>
+          {task.notes && <span>📝 notes</span>}
+        </div>
+        {task.tags?.length>0 && (
+          <div className="task-tags-row">{task.tags.map(t=><span key={t} className="task-tag">#{t}</span>)}</div>
+        )}
+      </div>
+      <div className="task-right">
+        {task.dueDate && <span className={isOverdue?'overdue':''}>{dayName(task.dueDate)} {fmtDate(task.dueDate)}</span>}
+        {task.dueTime && <span>{task.dueTime}</span>}
+        {isOverdue && <span className="overdue">⚠ Overdue</span>}
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   TASKS PAGE
+════════════════════════════════════ */
+function TasksPage({ tasks, setTasks, toast, viewDate }) {
+  const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [search, setSearch] = useState('');
+  const [view, setView] = useState('list'); // list | kanban
+  const [editId, setEditId] = useState(null);
+
+  const addTask = t => setTasks(ts=>[t,...ts]);
+  const toggleTask = id => setTasks(ts=>ts.map(t=>t.id===id ? {...t,done:!t.done,completedAt:!t.done?new Date().toISOString():null} : t));
+  const deleteTask = id => { setTasks(ts=>ts.filter(t=>t.id!==id)); setEditId(null); toast('Task deleted'); };
+  const updateTask = upd => { setTasks(ts=>ts.map(t=>t.id===upd.id?upd:t)); setEditId(null); toast('Task updated!','ok'); };
+
+  const filtered = useMemo(() => {
+    let ts = [...tasks];
+    if (search) { const q=search.toLowerCase(); ts=ts.filter(t=>t.title.toLowerCase().includes(q)||(t.notes||'').toLowerCase().includes(q)||t.tags?.some(tg=>tg.toLowerCase().includes(q))); }
+    if (filter==='pending') ts=ts.filter(t=>!t.done);
+    else if (filter==='completed') ts=ts.filter(t=>t.done);
+    else if (filter==='high') ts=ts.filter(t=>t.priority==='high');
+    else if (filter==='today') ts=ts.filter(t=>t.dueDate===today());
+    else if (filter==='viewdate') ts=ts.filter(t=>t.dueDate===viewDate);
+    if (sort==='oldest') ts.sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+    else if (sort==='newest') ts.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+    else if (sort==='priority') { const p={high:0,medium:1,low:2}; ts.sort((a,b)=>p[a.priority]-p[b.priority]); }
+    else if (sort==='duedate') ts.sort((a,b)=>(!a.dueDate?1:!b.dueDate?-1:a.dueDate.localeCompare(b.dueDate)));
+    return ts;
+  }, [tasks, filter, sort, search, viewDate]);
+
+  const editTask = tasks.find(t=>t.id===editId);
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1 className="page-h">Task Manager ◻</h1>
+        <p className="page-sub">Organise, prioritise, conquer</p>
+      </div>
+
+      <TaskForm onAdd={addTask} toast={toast} />
+
+      {/* CONTROLS */}
+      <div className="task-controls">
+        <input className="search-bar" value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Search tasks..." />
+        <div className="pills">
+          {['all','pending','completed','high','today'].map(f=>(
+            <button key={f} className={`pill ${filter===f?'on':''}`} onClick={()=>setFilter(f)}>
+              {f==='all'?'All':f==='pending'?'Pending':f==='completed'?'Done ✓':f==='high'?'🔴 High':'Today'}
+            </button>
+          ))}
+        </div>
+        <select value={sort} onChange={e=>setSort(e.target.value)} style={{width:'auto',fontSize:12,padding:'6px 10px'}}>
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="priority">Priority</option>
+          <option value="duedate">Due Date</option>
+        </select>
+        <div className="view-toggle">
+          <button className={`vt-btn ${view==='list'?'on':''}`} onClick={()=>setView('list')}>☰ List</button>
+          <button className={`vt-btn ${view==='kanban'?'on':''}`} onClick={()=>setView('kanban')}>⊞ Board</button>
+        </div>
+      </div>
+
+      {/* LIST VIEW */}
+      {view==='list' && (
+        filtered.length === 0 ?
+          <div className="empty"><div className="empty-icon">◻</div><p>No tasks found.</p></div> :
+          <div style={{display:'flex',flexDirection:'column',gap:8}}>
+            {filtered.map(t=><TaskItem key={t.id} task={t} onToggle={toggleTask} onClick={setEditId}/>)}
+          </div>
+      )}
+
+      {/* KANBAN VIEW */}
+      {view==='kanban' && (
+        <div className="kanban">
+          {[{key:'todo',label:'To Do',color:'var(--accent2)'},{key:'doing',label:'In Progress',color:'var(--accent4)'},{key:'done',label:'Done ✓',color:'var(--green)'}].map(col=>{
+            const colTasks = filtered.filter(t=>
+              col.key==='done' ? t.done :
+              col.key==='doing' ? !t.done && t.priority==='high' :
+              !t.done && t.priority!=='high'
+            );
+            return (
+              <div className="k-col" key={col.key}>
+                <div className="k-col-hd">
+                  <span className="k-col-title" style={{color:col.color}}>{col.label}</span>
+                  <span className="k-count">{colTasks.length}</span>
+                </div>
+                <div className="k-tasks">
+                  {colTasks.length===0 && <div style={{fontSize:12,color:'var(--text3)',textAlign:'center',padding:'12px 0'}}>Empty</div>}
+                  {colTasks.map(t=>(
+                    <div key={t.id} className="k-task" onClick={()=>setEditId(t.id)}>
+                      <div className="k-task-name">{t.title}</div>
+                      <div className="k-task-meta">
+                        <span className="badge" style={{background:`${PRI_COLOR[t.priority]}20`,color:PRI_COLOR[t.priority],fontSize:10}}>{t.priority}</span>
+                        <span className="badge" style={{background:'rgba(108,99,255,.15)',color:'#8b83ff',fontSize:10}}>{CAT_EMOJI[t.category]}</span>
+                      </div>
+                      {t.dueDate && <div style={{fontSize:10,color:'var(--text3)',marginTop:4}}>📅 {fmtDate(t.dueDate)}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* EDIT MODAL */}
+      {editTask && <TaskModal task={editTask} onSave={updateTask} onDelete={deleteTask} onClose={()=>setEditId(null)}/>}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   TASK MODAL
+════════════════════════════════════ */
+function TaskModal({ task, onSave, onDelete, onClose }) {
+  const [form, setForm] = useState({...task});
+  const [tagInput, setTagInput] = useState('');
+  const set = k => e => setForm(f=>({...f,[k]:e.target.value}));
+  const addTag = () => { const v=tagInput.trim(); if(v&&!form.tags?.includes(v)) setForm(f=>({...f,tags:[...(f.tags||[]),v]})); setTagInput(''); };
+  const rmTag = v => setForm(f=>({...f,tags:(f.tags||[]).filter(t=>t!==v)}));
+
+  return (
+    <div className="overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal">
+        <div className="modal-hd">
+          <span className="modal-title">Edit Task</span>
+          <button className="btn-icon" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="mf"><label>Title</label><input type="text" value={form.title} onChange={set('title')} /></div>
+          <div className="modal-row">
+            <div className="mf"><label>Category</label>
+              <select value={form.category} onChange={set('category')}>
+                {Object.entries(CAT_EMOJI).map(([k,v])=><option key={k} value={k}>{v} {k}</option>)}
+              </select>
+            </div>
+            <div className="mf"><label>Priority</label>
+              <select value={form.priority} onChange={set('priority')}>
+                <option value="low">🟢 Low</option><option value="medium">🟡 Medium</option><option value="high">🔴 High</option>
+              </select>
+            </div>
+          </div>
+          <div className="modal-row">
+            <div className="mf"><label>Due Date</label><input type="date" value={form.dueDate||''} onChange={set('dueDate')} /></div>
+            <div className="mf"><label>Due Time</label><input type="time" value={form.dueTime||''} onChange={set('dueTime')} /></div>
+          </div>
+          <div className="mf"><label>Notes</label><textarea rows={3} value={form.notes||''} onChange={set('notes')} /></div>
+          <div className="mf">
+            <label>Tags</label>
+            <div className="tag-wrap">
+              {(form.tags||[]).map(t=><span key={t} className="tag">{t}<button onClick={()=>rmTag(t)}>×</button></span>)}
+              <input value={tagInput} onChange={e=>setTagInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&(e.preventDefault(),addTag())} placeholder="Add tag..."/>
+            </div>
+          </div>
+          <div className="mf"><label>Status</label>
+            <select value={form.done?'1':'0'} onChange={e=>setForm(f=>({...f,done:e.target.value==='1',completedAt:e.target.value==='1'?new Date().toISOString():null}))}>
+              <option value="0">⏳ Pending</option><option value="1">✅ Completed</option>
+            </select>
+          </div>
+          {task.createdAt && <p style={{fontSize:11,color:'var(--text3)',marginTop:4}}>Created: {new Date(task.createdAt).toLocaleString()}</p>}
+        </div>
+        <div className="modal-ft">
+          <button className="btn btn-danger" onClick={()=>onDelete(task.id)}>Delete</button>
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={()=>onSave(form)}>Save Changes</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   JOURNAL PAGE
+════════════════════════════════════ */
+function JournalPage({ journals, setJournals, toast }) {
+  const [date, setDate] = useState(today());
+  const [mood, setMood] = useState('');
+  const [jtitle, setJtitle] = useState('');
+  const [monthFilter, setMonthFilter] = useState('all');
+  const editorRef = useRef();
+  const [wordCount, setWordCount] = useState(0);
+
+  const loadEntry = useCallback(d => {
+    const e = journals[d];
+    if (editorRef.current) editorRef.current.innerHTML = e?.content || '';
+    setJtitle(e?.title || '');
+    setMood(e?.mood || '');
+    updateWC(e?.content || '');
+  }, [journals]);
+
+  const updateWC = html => {
+    const t = stripHtml(html).trim();
+    setWordCount(t ? t.split(/\s+/).length : 0);
+  };
+
+  useEffect(() => { loadEntry(date); }, [date]);
+
+  const navDay = delta => {
+    const d = new Date(date+'T00:00:00');
+    d.setDate(d.getDate()+delta);
+    setDate(d.toISOString().slice(0,10));
+  };
+
+  const fmt = cmd => { document.execCommand(cmd,false,null); editorRef.current?.focus(); };
+  const fmtSize = e => { document.execCommand('fontSize',false,e.target.value); editorRef.current?.focus(); };
+
+  const save = () => {
+    const content = editorRef.current?.innerHTML?.trim();
+    if (!content || content==='<br>') { toast('Nothing to save!','err'); return; }
+    setJournals(j=>({...j,[date]:{title:jtitle,content,mood,savedAt:new Date().toISOString()}}));
+    toast('Journal saved ◈','ok');
+  };
+
+  const clear = () => {
+    if(editorRef.current) editorRef.current.innerHTML='';
+    setJtitle(''); setMood(''); setWordCount(0);
+  };
+
+  const allKeys = Object.keys(journals).sort((a,b)=>b.localeCompare(a));
+  const months = [...new Set(allKeys.map(k=>k.slice(0,7)))];
+  const filteredKeys = monthFilter==='all' ? allKeys : allKeys.filter(k=>k.startsWith(monthFilter));
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1 className="page-h">Daily Journal ◈</h1>
+        <p className="page-sub">Capture thoughts, reflections, wins</p>
+      </div>
+
+      {/* DATE + MOOD */}
+      <div className="card" style={{marginBottom:12}}>
+        <div className="journal-date-row">
+          <div className="date-nav">
+            <button className="date-nav-btn" onClick={()=>navDay(-1)}>‹</button>
+            <input type="date" value={date} onChange={e=>setDate(e.target.value)} style={{width:'auto'}}/>
+            <button className="date-nav-btn" onClick={()=>navDay(1)}>›</button>
+            <button className="btn-sm" style={{marginLeft:4}} onClick={()=>setDate(today())}>Today</button>
+          </div>
+          <div className="mood-row">
+            <span className="mood-lbl">Mood:</span>
+            <div className="mood-btns">
+              {Object.entries(MOOD_EMOJI).map(([k,v])=>(
+                <button key={k} className={`mood-btn ${mood===k?'sel':''}`} onClick={()=>setMood(mood===k?'':k)} title={k}>{v}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <input className="j-title" value={jtitle} onChange={e=>setJtitle(e.target.value)} placeholder="Entry title (optional)..." />
+      </div>
+
+      {/* EDITOR */}
+      <div className="card" style={{marginBottom:12}}>
+        <div className="j-toolbar">
+          {[['bold','B'],['italic','I'],['underline','U']].map(([c,l])=>(
+            <button key={c} className="tb-btn" onMouseDown={e=>{e.preventDefault();fmt(c)}}><span style={{fontWeight:c==='bold'?700:400,fontStyle:c==='italic'?'italic':'normal',textDecoration:c==='underline'?'underline':'none'}}>{l}</span></button>
+          ))}
+          <span className="tb-sep">|</span>
+          <button className="tb-btn" onMouseDown={e=>{e.preventDefault();fmt('insertUnorderedList')}}>≡</button>
+          <button className="tb-btn" onMouseDown={e=>{e.preventDefault();fmt('insertOrderedList')}}>#</button>
+          <span className="tb-sep">|</span>
+          <select onChange={fmtSize} defaultValue="3" style={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:5,color:'var(--text2)',padding:'4px 6px',fontSize:11,height:30}}>
+            <option value="1">Small</option><option value="3">Normal</option><option value="5">Large</option><option value="7">XLarge</option>
+          </select>
+        </div>
+        <div ref={editorRef} className="j-editor" contentEditable data-placeholder="Start writing your thoughts for today..."
+          onInput={e=>updateWC(e.currentTarget.innerHTML)} />
+        <div className="j-footer">
+          <span className="word-count">{wordCount} word{wordCount!==1?'s':''}</span>
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-ghost" onClick={clear}>Clear</button>
+            <button className="btn btn-primary" onClick={save}>Save Entry ◈</button>
+          </div>
+        </div>
+      </div>
+
+      {/* PAST ENTRIES */}
+      <div className="card">
+        <div className="card-hd">
+          <span className="card-title">Past Entries</span>
+          <select value={monthFilter} onChange={e=>setMonthFilter(e.target.value)} style={{width:'auto',fontSize:12,padding:'4px 8px'}}>
+            <option value="all">All months</option>
+            {months.map(m=><option key={m} value={m}>{new Date(m+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</option>)}
+          </select>
+        </div>
+        {filteredKeys.length===0 ?
+          <div className="empty"><p>No journal entries yet.</p></div> :
+          <div className="entries-list">
+            {filteredKeys.map(k=>{
+              const e=journals[k];
+              const d=new Date(k+'T00:00:00');
+              return (
+                <div key={k} className="entry-item" onClick={()=>setDate(k)}>
+                  <div className="entry-date">
+                    <div className="entry-d">{d.getDate()}</div>
+                    <div className="entry-m">{d.toLocaleDateString('en-US',{month:'short'})}</div>
+                  </div>
+                  <div className="entry-body">
+                    <div className="entry-etitle">{e.title||'Untitled Entry'}</div>
+                    <div className="entry-snip">{stripHtml(e.content).slice(0,80)||'...'}</div>
+                  </div>
+                  <span style={{fontSize:20}}>{MOOD_EMOJI[e.mood]||'✦'}</span>
+                </div>
+              );
+            })}
+          </div>
+        }
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   ANALYTICS PAGE
+════════════════════════════════════ */
+function AnalyticsPage({ tasks, journals }) {
+  const defFrom = () => { const d=new Date(); d.setDate(d.getDate()-13); return d.toISOString().slice(0,10); };
+  const [from, setFrom] = useState(defFrom);
+  const [to, setTo]     = useState(today);
+  const [applied, setApplied] = useState({from:defFrom(),to:today()});
+  const [cmpA, setCmpA] = useState(()=>{ const d=new Date(); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); });
+  const [cmpB, setCmpB] = useState(today);
+  const [cmpResult, setCmpResult] = useState(null);
+
+  const apply = () => setApplied({from,to});
+  const quickRange = n => {
+    const t=today(); const d=new Date(t+'T00:00:00'); d.setDate(d.getDate()-(n-1));
+    const f=d.toISOString().slice(0,10);
+    setFrom(f); setTo(t); setApplied({from:f,to:t});
+  };
+
+  const getDays = (f,t) => {
+    const days=[]; const cur=new Date(f+'T00:00:00'); const end=new Date(t+'T00:00:00');
+    while(cur<=end){days.push(cur.toISOString().slice(0,10));cur.setDate(cur.getDate()+1);}
+    return days;
+  };
+  const tasksByDate = d => tasks.filter(t=>t.dueDate===d);
+  const doneByDate  = d => tasks.filter(t=>t.dueDate===d&&t.done);
+
+  const days = useMemo(()=>getDays(applied.from,applied.to),[applied]);
+
+  /* BAR */
+  const barData = {
+    labels: days.map(d=>d.slice(5)),
+    datasets:[
+      {label:'Total',data:days.map(d=>tasksByDate(d).length),backgroundColor:'rgba(108,99,255,.5)',borderRadius:5,borderWidth:0},
+      {label:'Done', data:days.map(d=>doneByDate(d).length), backgroundColor:'rgba(200,241,53,.75)',borderRadius:5,borderWidth:0},
+    ]
+  };
+
+  /* PIE */
+  const catCount = {};
+  tasks.filter(t=>t.dueDate>=applied.from&&t.dueDate<=applied.to).forEach(t=>{catCount[t.category]=(catCount[t.category]||0)+1;});
+  const cats=Object.keys(catCount);
+  const pieData = { labels:cats, datasets:[{data:cats.map(c=>catCount[c]),backgroundColor:['#c8f135','#6c63ff','#ff6b8a','#ffa94d','#5bc4ff','#ff6b9d'],borderWidth:0}] };
+
+  /* LINE */
+  let cum=0;
+  const lineData = {
+    labels:days.map(d=>d.slice(5)),
+    datasets:[{label:'Cumulative Completions',data:days.map(d=>{cum+=doneByDate(d).length;return cum;}),
+      borderColor:'#c8f135',backgroundColor:'rgba(200,241,53,.07)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#c8f135'}]
+  };
+
+  /* DOUGHNUT */
+  const rngTasks = tasks.filter(t=>t.dueDate>=applied.from&&t.dueDate<=applied.to);
+  const doughData = {
+    labels:['High','Medium','Low'],
+    datasets:[{data:[rngTasks.filter(t=>t.priority==='high').length,rngTasks.filter(t=>t.priority==='medium').length,rngTasks.filter(t=>t.priority==='low').length],
+      backgroundColor:['#ff5c6c','#ffa94d','#3ddc84'],borderWidth:0}]
+  };
+
+  /* MOOD */
+  const moodData = {
+    labels:days.map(d=>d.slice(5)),
+    datasets:[{label:'Mood',data:days.map(d=>{const j=journals[d];return j?.mood?MOOD_SCORE[j.mood]:null;}),
+      borderColor:'#ff6b9d',backgroundColor:'rgba(255,107,157,.07)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#ff6b9d',spanGaps:true}]
+  };
+
+  const chartOpts = (extra={}) => ({
+    responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{...legendStyle},tooltip:{backgroundColor:'#0f1018',titleColor:'#e8eaf6',bodyColor:'#7c82a0',borderColor:'#1f2130',borderWidth:1}},
+    scales:{x:axisStyle,y:{...axisStyle,beginAtZero:true}},
+    ...extra
+  });
+
+  /* COMPARE */
+  const compare = () => {
+    const tA=tasksByDate(cmpA), dA=doneByDate(cmpA).length;
+    const tB=tasksByDate(cmpB), dB=doneByDate(cmpB).length;
+    const pA=tA.length?Math.round(dA/tA.length*100):0;
+    const pB=tB.length?Math.round(dB/tB.length*100):0;
+    const jA=journals[cmpA], jB=journals[cmpB];
+    const mA=jA?MOOD_SCORE[jA.mood]||0:0, mB=jB?MOOD_SCORE[jB.mood]||0:0;
+    setCmpResult({dA,dB,pA,pB,mA,mB});
+  };
+
+  /* HEATMAP */
+  const byDate={};
+  tasks.forEach(t=>{ if(t.done&&t.completedAt){const d=t.completedAt.slice(0,10);byDate[d]=(byDate[d]||0)+1;} });
+  const heatWeeks = useMemo(()=>{
+    const weeks=[]; let week=[];
+    const end=new Date(); const start=new Date(); start.setDate(end.getDate()-364);
+    const cur=new Date(start);
+    for(let i=0;i<cur.getDay();i++) week.push(null);
+    while(cur<=end){
+      week.push(new Date(cur));
+      if(week.length===7){weeks.push(week);week=[];}
+      cur.setDate(cur.getDate()+1);
+    }
+    if(week.length) weeks.push(week);
+    return weeks;
+  },[]);
+
+  const heatColor = n => {
+    if(!n) return 'var(--bg3)';
+    const a=[.15,.35,.6,.85,1];
+    return `rgba(200,241,53,${a[Math.min(n,4)-1]})`;
+  };
+
+  const DeltaBadge = ({a,b,suffix=''}) => {
+    const d=b-a;
+    return d>0?<div className="cmp-delta delta-up">▲ +{d}{suffix} improved</div>:
+           d<0?<div className="cmp-delta delta-dn">▼ {d}{suffix} declined</div>:
+           <div className="cmp-delta delta-0">— No change</div>;
+  };
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1 className="page-h">Analytics ◑</h1>
+        <p className="page-sub">Visualise your growth and patterns</p>
+      </div>
+
+      {/* RANGE */}
+      <div className="card" style={{marginBottom:14}}>
+        <div className="analytics-range">
+          <label>From</label>
+          <input type="date" value={from} onChange={e=>setFrom(e.target.value)} style={{width:'auto'}}/>
+          <label>To</label>
+          <input type="date" value={to} onChange={e=>setTo(e.target.value)} style={{width:'auto'}}/>
+          <button className="btn btn-primary" onClick={apply}>Apply</button>
+          <div className="pills">{[7,14,30].map(n=><button key={n} className="pill" onClick={()=>quickRange(n)}>{n}d</button>)}</div>
+        </div>
+      </div>
+
+      {/* CHARTS */}
+      <div className="charts-grid">
+        <div className="card chart-card">
+          <div className="card-title" style={{marginBottom:12}}>Daily Completion</div>
+          <ChartBox id="bar" type="bar" data={barData} options={chartOpts()}/>
+        </div>
+        <div className="card chart-card">
+          <div className="card-title" style={{marginBottom:12}}>Category Breakdown</div>
+          <ChartBox id="pie" type="pie" data={pieData} options={{responsive:true,plugins:{legend:{...legendStyle}}}}/>
+        </div>
+        <div className="card chart-card chart-wide">
+          <div className="card-title" style={{marginBottom:12}}>Progress Trend (Cumulative)</div>
+          <ChartBox id="line" type="line" data={lineData} options={chartOpts()} height={180}/>
+        </div>
+        <div className="card chart-card">
+          <div className="card-title" style={{marginBottom:12}}>Priority Split</div>
+          <ChartBox id="doughnut" type="doughnut" data={doughData} options={{responsive:true,cutout:'60%',plugins:{legend:{...legendStyle}}}}/>
+        </div>
+        <div className="card chart-card">
+          <div className="card-title" style={{marginBottom:12}}>Mood Over Time</div>
+          <ChartBox id="mood" type="line" data={moodData} options={chartOpts({scales:{x:axisStyle,y:{...axisStyle,min:1,max:5,ticks:{...axisStyle.ticks,callback:v=>['','😣','😔','😐','😊','🤩'][v]}}}})}/>
+        </div>
+      </div>
+
+      {/* COMPARE */}
+      <div className="card" style={{marginBottom:14}}>
+        <div className="card-hd"><span className="card-title">📅 Compare Two Days</span></div>
+        <div className="compare-row">
+          <div className="compare-day"><label>Day A</label><input type="date" value={cmpA} onChange={e=>setCmpA(e.target.value)} style={{width:'auto'}}/></div>
+          <span className="compare-vs">vs</span>
+          <div className="compare-day"><label>Day B</label><input type="date" value={cmpB} onChange={e=>setCmpB(e.target.value)} style={{width:'auto'}}/></div>
+          <button className="btn btn-primary" onClick={compare}>Compare</button>
+        </div>
+        {cmpResult && (
+          <div className="compare-result">
+            <div className="cmp-block">
+              <div className="cmp-lbl">Tasks Completed</div>
+              <div className="cmp-val">{cmpResult.dA} → {cmpResult.dB}</div>
+              <DeltaBadge a={cmpResult.dA} b={cmpResult.dB}/>
+            </div>
+            <div className="cmp-block">
+              <div className="cmp-lbl">Completion %</div>
+              <div className="cmp-val">{cmpResult.pA}% → {cmpResult.pB}%</div>
+              <DeltaBadge a={cmpResult.pA} b={cmpResult.pB} suffix="%"/>
+            </div>
+            <div className="cmp-block">
+              <div className="cmp-lbl">Mood Score</div>
+              <div className="cmp-val">{cmpResult.mA||'—'} → {cmpResult.mB||'—'}</div>
+              {cmpResult.mA&&cmpResult.mB ? <DeltaBadge a={cmpResult.mA} b={cmpResult.mB}/> : <div className="cmp-delta delta-0">— No mood data</div>}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* HEATMAP */}
+      <div className="card">
+        <div className="card-hd"><span className="card-title">Activity Heatmap (Past Year)</span></div>
+        <div className="heatmap">
+          {heatWeeks.map((week,wi)=>(
+            <div key={wi} className="hm-col">
+              {week.map((d,di)=>{
+                if(!d) return <div key={di} className="hm-cell" style={{background:'transparent'}}/>;
+                const k=d.toISOString().slice(0,10);
+                const cnt=byDate[k]||0;
+                return <div key={di} className="hm-cell" style={{background:heatColor(cnt)}} title={`${k}: ${cnt} completions`}/>;
+              })}
+            </div>
+          ))}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:6,marginTop:10,fontSize:11,color:'var(--text3)'}}>
+          <span>Less</span>
+          {[0,1,2,3,4].map(n=><div key={n} style={{width:12,height:12,borderRadius:3,background:heatColor(n)}}/>)}
+          <span>More</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════
+   TOAST
+════════════════════════════════════ */
+function Toast({ msg, type, show }) {
+  return <div className={`toast ${show?'show':''} ${type==='ok'?'ok':type==='err'?'err':''}`}>{msg}</div>;
+}
+
+/* ════════════════════════════════════
+   APP ROOT
+════════════════════════════════════ */
+function App() {
+  const [tasks, setTasks]     = useStorage('progressa_tasks', []);
+  const [journals, setJournals] = useStorage('progressa_journals', {});
+  const [tab, setTab]         = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [viewDate, setViewDate] = useState(today());
+  const [toast, showToast]    = useToast();
+  const time = useClock();
+
+  // Close sidebar on outside click (mobile)
+  useEffect(() => {
+    const handler = e => {
+      const sb = document.querySelector('.sidebar');
+      const mb = document.querySelector('.menu-btn');
+      if(sidebarOpen && sb && !sb.contains(e.target) && !mb?.contains(e.target)) setSidebarOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [sidebarOpen]);
+
+  const isMobile = window.innerWidth <= 650;
+  const sidebarClass = `sidebar ${isMobile ? (sidebarOpen?'open':'') : ''}`;
+  const mainClass = `main ${isMobile ? 'full' : ''}`;
+
+  return (
+    <div className="app">
+      <Sidebar tab={tab} setTab={setTab} open={sidebarOpen} setOpen={setSidebarOpen} time={time} tasks={tasks}/>
+      <div className={mainClass}>
+        <Topbar tab={tab} open={sidebarOpen} setOpen={setSidebarOpen} viewDate={viewDate} setViewDate={d=>{setViewDate(d);setTab('tasks');}}/>
+        {tab==='dashboard' && <Dashboard tasks={tasks} journals={journals} setTab={setTab} toast={showToast}/>}
+        {tab==='tasks'     && <TasksPage tasks={tasks} setTasks={setTasks} toast={showToast} viewDate={viewDate}/>}
+        {tab==='journal'   && <JournalPage journals={journals} setJournals={setJournals} toast={showToast}/>}
+        {tab==='analytics' && <AnalyticsPage tasks={tasks} journals={journals}/>}
+      </div>
+      <Toast msg={toast.msg} type={toast.type} show={toast.show}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
